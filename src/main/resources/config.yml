@@ -1,0 +1,119 @@
+# ===== VeinMiner X 1.0 =====
+
+# Phải ngồi (sneak) mới kích hoạt. Đặt false để lúc nào cũng đào cả cụm.
+require-sneak: true
+
+# Số block tối đa phá thêm mỗi lần đào (không tính block đầu tiên).
+# Mỗi nhóm có thể ghi đè bằng "max-blocks" riêng.
+max-blocks: 64
+
+# Khoảng cách tối đa (mỗi trục) tính từ block đầu tiên
+max-distance: 16
+
+# Dừng lại khi công cụ sắp vỡ
+stop-before-tool-breaks: true
+
+# Các thế giới tắt vein miner
+disabled-worlds: []
+
+# ===== Gieo cả ruộng =====
+# Ngồi (sneak) rồi gieo 1 hạt lên đất cày -> các ô đất cày trống nối liền cùng độ cao
+# được gieo cùng loại hạt, mỗi ô tốn 1 hạt từ túi đồ. Hết hạt thì dừng.
+# Áp dụng cho: hạt lúa mì, cà rốt, khoai tây, hạt củ dền, nether wart (trên soul sand).
+planting:
+  enabled: true
+  require-sneak: true
+  max-blocks: 128
+  max-distance: 16
+
+# ===== Các nhóm block =====
+# enabled: true/false           bật/tắt cả nhóm
+# tool: pickaxe | axe | shovel | hoe | shears | any
+# blocks: tên Material (VD: GLOWSTONE) hoặc tag có dấu # (VD: "#coal_ores")
+# exact: true  -> chỉ phá đúng loại block đang đào (VD: sồi không lẫn bạch dương)
+#        false -> phá mọi block trong nhóm (VD: iron ore + deepslate iron ore)
+# require-preferred-tool: true -> công cụ phải đúng loại để block rơi đồ
+# max-blocks: (tùy chọn) giới hạn riêng cho nhóm
+# mature-only: true -> chỉ phá cây trồng đã chín (bỏ qua cây non)
+# replant: true -> tự trồng lại cây sau khi thu hoạch
+# replant-consume-seed: true -> mỗi lần trồng lại tốn 1 hạt giống (lấy từ đồ vừa rơi,
+#                               không có thì lấy từ túi). false -> trồng lại miễn phí
+groups:
+  coal:
+    tool: pickaxe
+    blocks: ["#coal_ores"]
+  iron:
+    tool: pickaxe
+    blocks: ["#iron_ores"]
+  copper:
+    tool: pickaxe
+    blocks: ["#copper_ores"]
+  gold:
+    tool: pickaxe
+    blocks: ["#gold_ores"]
+  redstone:
+    tool: pickaxe
+    blocks: ["#redstone_ores"]
+  lapis:
+    tool: pickaxe
+    blocks: ["#lapis_ores"]
+  diamond:
+    tool: pickaxe
+    blocks: ["#diamond_ores"]
+  emerald:
+    tool: pickaxe
+    blocks: ["#emerald_ores"]
+  nether-quartz:
+    tool: pickaxe
+    blocks: [NETHER_QUARTZ_ORE]
+  ancient-debris:
+    tool: pickaxe
+    blocks: [ANCIENT_DEBRIS]
+  glowstone:
+    tool: pickaxe
+    blocks: [GLOWSTONE]
+  obsidian:
+    tool: pickaxe
+    blocks: [OBSIDIAN, CRYING_OBSIDIAN]
+    exact: true
+  amethyst:
+    tool: pickaxe
+    blocks: [AMETHYST_CLUSTER, LARGE_AMETHYST_BUD, MEDIUM_AMETHYST_BUD, SMALL_AMETHYST_BUD]
+  logs:
+    tool: axe
+    blocks: ["#logs"]
+    exact: true
+  bamboo-blocks:
+    tool: axe
+    blocks: [BAMBOO_BLOCK, STRIPPED_BAMBOO_BLOCK]
+    exact: true
+  giant-mushrooms:
+    tool: axe
+    blocks: [MUSHROOM_STEM, BROWN_MUSHROOM_BLOCK, RED_MUSHROOM_BLOCK]
+  # Rơm (hay bale): phá bằng cuốc
+  hay:
+    tool: hoe
+    blocks: [HAY_BLOCK]
+
+  # Cây trồng: thu hoạch cả ruộng, chỉ lấy cây đã chín. Dùng tay không hoặc cầm gì cũng được.
+  crops:
+    tool: any
+    blocks: [WHEAT, CARROTS, POTATOES, BEETROOTS, NETHER_WART]
+    exact: true
+    require-preferred-tool: false
+    mature-only: true
+    replant: true
+    replant-consume-seed: true
+  pumpkin-melon:
+    tool: axe
+    blocks: [PUMPKIN, MELON]
+    exact: true
+
+  # Lá cây: mặc định TẮT vì dễ phá nát cây của người khác.
+  leaves:
+    enabled: false
+    tool: any
+    blocks: ["#leaves"]
+    exact: true
+    require-preferred-tool: false
+    max-blocks: 32

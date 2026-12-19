@@ -1,0 +1,17 @@
+name: VeinMinerX
+main: com.veinminer.VeinMinerXPlugin
+version: ${version}
+api-version: "26.3"
+description: VeinMiner X - ngồi (sneak) để đào cả cụm quặng, gỗ, cây trồng và nhiều block khác.
+commands:
+  veinminer:
+    description: Bật/tắt vein miner cho bản thân hoặc reload config
+    usage: /veinminer [toggle|reload]
+    aliases: [vm]
+permissions:
+  veinminer.use:
+    description: Được dùng vein miner
+    default: true
+  veinminer.reload:
+    description: Được reload config
+    default: op
