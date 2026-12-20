@@ -3,9 +3,14 @@ name: Build
 on:
   push:
     branches: [main, master]
-    tags: ["v*"]
+    tags: ["v*", "V*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag của Release cần gắn file jar (VD: V1.0)"
+        required: true
+        default: "V1.0"
 
 permissions:
   contents: read
@@ -50,7 +55,7 @@ jobs:
   release:
     name: Publish release
     needs: build
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,4 +68,5 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.tag_name || github.ref_name }}
           files: dist/*.jar
