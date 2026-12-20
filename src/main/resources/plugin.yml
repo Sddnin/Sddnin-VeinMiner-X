@@ -1,8 +1,8 @@
 name: VeinMinerX
 main: com.veinminer.VeinMinerXPlugin
 version: ${version}
-api-version: "26.3"
-description: VeinMiner X - ngồi (sneak) để đào cả cụm quặng, gỗ, cây trồng và nhiều block khác.
+api-version: "${apiVersion}"
+description: VeinMiner X (bản build cho Minecraft ${mcVersion}) - ngồi (sneak) để đào cả cụm quặng, gỗ, cây trồng và nhiều block khác.
 commands:
   veinminer:
     description: Bật/tắt vein miner cho bản thân hoặc reload config

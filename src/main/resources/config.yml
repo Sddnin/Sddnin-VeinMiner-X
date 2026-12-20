@@ -76,6 +76,9 @@ groups:
     tool: pickaxe
     blocks: [OBSIDIAN, CRYING_OBSIDIAN]
     exact: true
+  magma:
+    tool: pickaxe
+    blocks: [MAGMA_BLOCK]
   amethyst:
     tool: pickaxe
     blocks: [AMETHYST_CLUSTER, LARGE_AMETHYST_BUD, MEDIUM_AMETHYST_BUD, SMALL_AMETHYST_BUD]

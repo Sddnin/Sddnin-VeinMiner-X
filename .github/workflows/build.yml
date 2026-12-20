@@ -8,36 +8,59 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    name: Build ${{ matrix.mc }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false   # một bản lỗi không làm hỏng các bản còn lại
+      matrix:
+        include:
+          - { mc: "26.4.1", java: "25" }
+          - { mc: "26.4",   java: "25" }
+          - { mc: "26.3",   java: "25" }
+          - { mc: "26.2",   java: "25" }
+          - { mc: "26.1.2", java: "25" }
+          - { mc: "1.21.11", java: "21" }
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 25
+      - name: Set up JDK ${{ matrix.java }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "25"
+          java-version: ${{ matrix.java }}
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.1.0"
 
-      - name: Build
-        run: gradle build --no-daemon
+      - name: Build cho Minecraft ${{ matrix.mc }}
+        run: gradle build --no-daemon -PmcVersion=${{ matrix.mc }} -PjavaVersion=${{ matrix.java }}
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: VeinMinerX
+          name: VeinMinerX-mc${{ matrix.mc }}
           path: build/libs/*.jar
 
-      - name: Publish release (khi push tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  release:
+    name: Publish release
+    needs: build
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          files: build/libs/*.jar
+          pattern: VeinMinerX-mc*
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.jar

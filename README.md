@@ -4,12 +4,24 @@
 
 <h1 align="center">VeinMiner X</h1>
 
-Plugin Paper cho Minecraft Java **26.3**: ngồi (sneak) khi đào quặng, gỗ và một số block khác
+Plugin Paper cho Minecraft Java: ngồi (sneak) khi đào quặng, gỗ và một số block khác
 thì cả cụm cùng loại bị phá luôn.
 
 ## Cài đặt
-1. Tải file `.jar` ở tab **Actions** (mục Artifacts) hoặc **Releases**.
-2. Bỏ vào thư mục `plugins/` của server Paper 26.3, khởi động lại server.
+1. Tải file `.jar` ở tab **Actions** (mục Artifacts) hoặc **Releases**. **Chọn đúng file theo bản Minecraft của server.**
+2. Bỏ vào thư mục `plugins/` của server Paper, khởi động lại server.
+
+## Phiên bản hỗ trợ
+Mỗi bản Minecraft có một file jar riêng, tên dạng `VeinMinerX-<phiên bản plugin>-mc<bản Minecraft>.jar`:
+
+| Bản Minecraft | Java | File |
+|---------------|------|------|
+| 26.4.1 | 25 | `VeinMinerX-1.0-mc26.4.1.jar` |
+| 26.4 | 25 | `VeinMinerX-1.0-mc26.4.jar` |
+| 26.3 | 25 | `VeinMinerX-1.0-mc26.3.jar` |
+| 26.2 | 25 | `VeinMinerX-1.0-mc26.2.jar` |
+| 26.1.2 | 25 | `VeinMinerX-1.0-mc26.1.2.jar` |
+| 1.21.11 | 21 | `VeinMinerX-1.0-mc1.21.11.jar` |
 
 ## Lệnh & quyền
 | Lệnh | Tác dụng | Quyền |
@@ -26,10 +38,10 @@ Mọi nhóm block (quặng, gỗ, rơm, cây trồng, bí/dưa, glowstone, obsid
 `plugins/VeinMiner/config.yml`. Thêm nhóm mới rồi chạy `/veinminer reload`.
 
 ## Build
-Cần JDK 25 và Gradle:
+Cần Gradle và JDK tương ứng (25, riêng 1.21.11 dùng 21). Chọn bản Minecraft bằng `-PmcVersion`:
 
 ```
-gradle build
+gradle build -PmcVersion=26.4.1 -PjavaVersion=25
 ```
 
 File jar nằm trong `build/libs/`. Mỗi lần push, GitHub Actions tự build.

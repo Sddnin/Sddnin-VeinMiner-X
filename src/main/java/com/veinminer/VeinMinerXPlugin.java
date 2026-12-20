@@ -83,6 +83,8 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
         disabledKey = new NamespacedKey(this, "disabled");
         loadSettings();
         getServer().getPluginManager().registerEvents(this, this);
+        getLogger().info("VeinMiner X " + getPluginMeta().getVersion()
+                + " đang chạy trên Minecraft " + getServer().getMinecraftVersion());
     }
 
     private void loadSettings() {
