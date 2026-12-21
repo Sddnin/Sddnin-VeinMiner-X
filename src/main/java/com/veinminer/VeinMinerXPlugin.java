@@ -68,6 +68,7 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
 
     private boolean requireSneak;
     private boolean stopBeforeBreak;
+    private boolean freeDurability;
     private int defaultMaxBlocks;
     private int maxDistance;
     private Set<String> disabledWorlds = new HashSet<>();
@@ -91,6 +92,7 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
         reloadConfig();
         requireSneak = getConfig().getBoolean("require-sneak", true);
         stopBeforeBreak = getConfig().getBoolean("stop-before-tool-breaks", true);
+        freeDurability = getConfig().getBoolean("free-durability", true);
         defaultMaxBlocks = Math.max(1, getConfig().getInt("max-blocks", 64));
         maxDistance = Math.max(1, getConfig().getInt("max-distance", 16));
         disabledWorlds = new HashSet<>(getConfig().getStringList("disabled-worlds"));
@@ -233,7 +235,10 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                 if (!toolUsable(current, group.tool())) break;
                 if (group.preferredTool() && !block.isPreferredTool(current)) break;
 
-                if (player.breakBlock(block) && group.replant()) {
+                boolean broken = freeDurability
+                        ? breakWithoutDamage(player, block, current)
+                        : player.breakBlock(block);
+                if (broken && group.replant()) {
                     replants.add(new Replant(block, type));
                 }
             }
@@ -389,9 +394,26 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                 && ageable.getAge() >= ageable.getMaximumAge();
     }
 
+    /**
+     * Phá block mà không trừ độ bền công cụ (chỉ khối đầu tiên bị trừ theo cách vanilla).
+     * Vẫn gọi BlockBreakEvent để plugin bảo vệ đất chặn được, và đồ rơi tính theo công cụ
+     * (Fortune, Silk Touch...).
+     */
+    private boolean breakWithoutDamage(Player player, Block block, ItemStack tool) {
+        BlockBreakEvent breakEvent = new BlockBreakEvent(block, player);
+        Bukkit.getPluginManager().callEvent(breakEvent);
+        if (breakEvent.isCancelled()) return false;
+
+        if (breakEvent.isDropItems()) {
+            return block.breakNaturally(tool, true, true);
+        }
+        block.setType(Material.AIR); // plugin khác yêu cầu không rơi đồ
+        return true;
+    }
+
     private boolean toolUsable(ItemStack tool, ToolType required) {
         if (tool == null || tool.getType().isAir()) return required == ToolType.ANY;
-        if (!stopBeforeBreak) return true;
+        if (!stopBeforeBreak || freeDurability) return true; // không trừ độ bền thì không lo vỡ
         if (tool.getItemMeta() instanceof Damageable damageable) {
             int max = damageable.hasMaxDamage()
                     ? damageable.getMaxDamage()

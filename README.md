@@ -33,6 +33,9 @@ Mỗi bản Minecraft có một file jar riêng, tên dạng `VeinMinerX-<phiên
 Ngồi (Shift) rồi gieo 1 hạt lên đất cày: các ô đất cày trống nối liền sẽ được gieo cùng loại hạt
 (mỗi ô tốn 1 hạt trong túi đồ). Chỉnh ở mục `planting` trong `config.yml`.
 
+## Độ bền
+Mặc định (`free-durability: true`) đào cả cụm chỉ trừ **1 độ bền** (khối đầu tiên). Đặt `false` để mỗi khối trừ như đào tay.
+
 ## Cấu hình
 Mọi nhóm block (quặng, gỗ, rơm, cây trồng, bí/dưa, glowstone, obsidian, amethyst, nấm, bamboo, lá cây...) nằm trong
 `plugins/VeinMiner/config.yml`. Thêm nhóm mới rồi chạy `/veinminer reload`.

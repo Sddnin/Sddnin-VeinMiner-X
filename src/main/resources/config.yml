@@ -10,7 +10,11 @@ max-blocks: 64
 # Khoảng cách tối đa (mỗi trục) tính từ block đầu tiên
 max-distance: 16
 
-# Dừng lại khi công cụ sắp vỡ
+# true  -> đào cả cụm chỉ trừ 1 độ bền (khối đầu tiên), các khối còn lại miễn phí
+# false -> mỗi khối trừ độ bền như đào tay
+free-durability: true
+
+# Dừng lại khi công cụ sắp vỡ (chỉ có tác dụng khi free-durability: false)
 stop-before-tool-breaks: true
 
 # Các thế giới tắt vein miner
