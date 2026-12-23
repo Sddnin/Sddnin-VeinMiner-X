@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "com.veinminer"
-version = "1.0"
+version = "1.1"
 
 // Chọn bản Minecraft khi build:  gradle build -PmcVersion=26.4.1 -PjavaVersion=25
 val mcVersion: String = (findProperty("mcVersion") as String?) ?: "26.3"

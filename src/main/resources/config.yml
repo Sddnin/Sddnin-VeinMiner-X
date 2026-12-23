@@ -1,4 +1,4 @@
-# ===== VeinMiner X 1.0 =====
+# ===== VeinMiner X 1.1 =====
 
 # Phải ngồi (sneak) mới kích hoạt. Đặt false để lúc nào cũng đào cả cụm.
 require-sneak: true
@@ -9,6 +9,13 @@ max-blocks: 64
 
 # Khoảng cách tối đa (mỗi trục) tính từ block đầu tiên
 max-distance: 16
+
+# Gom đồ rơi về một chỗ thay vì rải khắp nơi (đào quặng, chặt gỗ, thu hoạch ruộng):
+#   origin    -> gom về chỗ khối đầu tiên bạn đào (mặc định)
+#   player    -> gom về chân bạn
+#   inventory -> cho thẳng vào túi đồ (đầy túi thì rơi dưới chân)
+#   off       -> không gom
+gather-drops: origin
 
 # true  -> đào cả cụm chỉ trừ 1 độ bền (khối đầu tiên), các khối còn lại miễn phí
 # false -> mỗi khối trừ độ bền như đào tay
@@ -38,6 +45,7 @@ planting:
 #        false -> phá mọi block trong nhóm (VD: iron ore + deepslate iron ore)
 # require-preferred-tool: true -> công cụ phải đúng loại để block rơi đồ
 # max-blocks: (tùy chọn) giới hạn riêng cho nhóm
+# keep-base: true -> chừa lại khối gốc của cây cao (mía, xương rồng, tre) để mọc lại
 # mature-only: true -> chỉ phá cây trồng đã chín (bỏ qua cây non)
 # replant: true -> tự trồng lại cây sau khi thu hoạch
 # replant-consume-seed: true -> mỗi lần trồng lại tốn 1 hạt giống (lấy từ đồ vừa rơi,
@@ -115,6 +123,40 @@ groups:
     tool: axe
     blocks: [PUMPKIN, MELON]
     exact: true
+
+  # Quả mọng ngọt: chỉ thu hoạch bụi đã chín, không trồng lại
+  sweet-berries:
+    tool: any
+    blocks: [SWEET_BERRY_BUSH]
+    exact: true
+    require-preferred-tool: false
+    mature-only: true
+    replant: false
+  # Cây cao: chặt cả cụm nhưng chừa khối gốc để mọc lại
+  sugar-cane:
+    tool: any
+    blocks: [SUGAR_CANE]
+    exact: true
+    require-preferred-tool: false
+    keep-base: true
+  cactus:
+    tool: any
+    blocks: [CACTUS]
+    exact: true
+    require-preferred-tool: false
+    keep-base: true
+  bamboo:
+    tool: any
+    blocks: [BAMBOO]
+    exact: true
+    require-preferred-tool: false
+    keep-base: true
+  cocoa:
+    tool: any
+    blocks: [COCOA]
+    exact: true
+    require-preferred-tool: false
+    mature-only: true
 
   # Lá cây: mặc định TẮT vì dễ phá nát cây của người khác.
   leaves:

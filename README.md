@@ -16,12 +16,12 @@ Mỗi bản Minecraft có một file jar riêng, tên dạng `VeinMinerX-<phiên
 
 | Bản Minecraft | Java | File |
 |---------------|------|------|
-| 26.4.1 | 25 | `VeinMinerX-1.0-mc26.4.1.jar` |
-| 26.4 | 25 | `VeinMinerX-1.0-mc26.4.jar` |
-| 26.3 | 25 | `VeinMinerX-1.0-mc26.3.jar` |
-| 26.2 | 25 | `VeinMinerX-1.0-mc26.2.jar` |
-| 26.1.2 | 25 | `VeinMinerX-1.0-mc26.1.2.jar` |
-| 1.21.11 | 21 | `VeinMinerX-1.0-mc1.21.11.jar` |
+| 26.4.1 | 25 | `VeinMinerX-1.1-mc26.4.1.jar` |
+| 26.4 | 25 | `VeinMinerX-1.1-mc26.4.jar` |
+| 26.3 | 25 | `VeinMinerX-1.1-mc26.3.jar` |
+| 26.2 | 25 | `VeinMinerX-1.1-mc26.2.jar` |
+| 26.1.2 | 25 | `VeinMinerX-1.1-mc26.1.2.jar` |
+| 1.21.11 | 21 | `VeinMinerX-1.1-mc1.21.11.jar` |
 
 ## Lệnh & quyền
 | Lệnh | Tác dụng | Quyền |
@@ -32,6 +32,10 @@ Mỗi bản Minecraft có một file jar riêng, tên dạng `VeinMinerX-<phiên
 ## Gieo cả ruộng
 Ngồi (Shift) rồi gieo 1 hạt lên đất cày: các ô đất cày trống nối liền sẽ được gieo cùng loại hạt
 (mỗi ô tốn 1 hạt trong túi đồ). Chỉnh ở mục `planting` trong `config.yml`.
+
+## Gom đồ rơi
+Đồ rơi từ cả cụm được gom về một chỗ (mặc định: chỗ khối đầu tiên bạn đào) thay vì rải khắp nơi.
+Chỉnh bằng `gather-drops`: `origin`, `player`, `inventory` hoặc `off`.
 
 ## Độ bền
 Mặc định (`free-durability: true`) đào cả cụm chỉ trừ **1 độ bền** (khối đầu tiên). Đặt `false` để mỗi khối trừ như đào tay.
@@ -48,4 +52,4 @@ gradle build -PmcVersion=26.4.1 -PjavaVersion=25
 ```
 
 File jar nằm trong `build/libs/`. Mỗi lần push, GitHub Actions tự build.
-Push tag dạng `v1.0` để tự tạo Release kèm file jar.
+Push tag dạng `v1.1` để tự tạo Release kèm file jar.

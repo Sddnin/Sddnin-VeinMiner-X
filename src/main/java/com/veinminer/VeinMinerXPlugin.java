@@ -2,6 +2,7 @@ package com.veinminer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
@@ -12,6 +13,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -27,6 +29,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -57,9 +61,12 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
 
     private record Group(String name, Set<Material> blocks, ToolType tool,
                          boolean exact, boolean preferredTool, int maxBlocks,
-                         boolean matureOnly, boolean replant, boolean consumeSeed) {}
+                         boolean matureOnly, boolean replant, boolean consumeSeed,
+                         boolean keepBase) {}
 
     private record Replant(Block block, Material type) {}
+
+    private enum GatherMode { OFF, ORIGIN, PLAYER, INVENTORY }
 
     private final Set<UUID> busy = new HashSet<>();
     private final List<Group> groups = new ArrayList<>();
@@ -69,6 +76,7 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
     private boolean requireSneak;
     private boolean stopBeforeBreak;
     private boolean freeDurability;
+    private GatherMode gatherMode = GatherMode.ORIGIN;
     private int defaultMaxBlocks;
     private int maxDistance;
     private Set<String> disabledWorlds = new HashSet<>();
@@ -93,6 +101,12 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
         requireSneak = getConfig().getBoolean("require-sneak", true);
         stopBeforeBreak = getConfig().getBoolean("stop-before-tool-breaks", true);
         freeDurability = getConfig().getBoolean("free-durability", true);
+        gatherMode = switch (getConfig().getString("gather-drops", "origin").toLowerCase(Locale.ROOT)) {
+            case "off", "false" -> GatherMode.OFF; // YAML đọc "off" thành false
+            case "player" -> GatherMode.PLAYER;
+            case "inventory" -> GatherMode.INVENTORY;
+            default -> GatherMode.ORIGIN;
+        };
         defaultMaxBlocks = Math.max(1, getConfig().getInt("max-blocks", 64));
         maxDistance = Math.max(1, getConfig().getInt("max-distance", 16));
         disabledWorlds = new HashSet<>(getConfig().getStringList("disabled-worlds"));
@@ -136,7 +150,8 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                     Math.max(1, g.getInt("max-blocks", defaultMaxBlocks)),
                     g.getBoolean("mature-only", false),
                     g.getBoolean("replant", false),
-                    g.getBoolean("replant-consume-seed", true)));
+                    g.getBoolean("replant-consume-seed", true),
+                    g.getBoolean("keep-base", false)));
         }
         getLogger().info("Đã nạp " + groups.size() + " nhóm block.");
     }
@@ -218,11 +233,17 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
         if (group == null) return;
 
         Set<Material> match = group.exact() ? Set.of(originType) : group.blocks();
-        List<Block> targets = findVein(origin, match, group.maxBlocks(), group.matureOnly());
+        List<Block> targets = findVein(origin, match, group.maxBlocks(),
+                group.matureOnly(), group.keepBase());
         if (targets.isEmpty()) return;
+
+        // Phá từ trên xuống để cây cao (mía, xương rồng, tre) không rụng dây chuyền.
+        targets.sort((a, b) -> Integer.compare(b.getY(), a.getY()));
 
         List<Replant> replants = new ArrayList<>();
         if (group.replant()) replants.add(new Replant(origin, originType));
+        List<Block> brokenBlocks = new ArrayList<>();
+        brokenBlocks.add(origin);
 
         busy.add(id);
         try {
@@ -230,6 +251,7 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                 Material type = block.getType();
                 if (!match.contains(type)) continue;
                 if (group.matureOnly() && !isMature(block)) continue;
+                if (group.keepBase() && isBase(block)) continue;
 
                 ItemStack current = player.getInventory().getItemInMainHand();
                 if (!toolUsable(current, group.tool())) break;
@@ -238,8 +260,9 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                 boolean broken = freeDurability
                         ? breakWithoutDamage(player, block, current)
                         : player.breakBlock(block);
-                if (broken && group.replant()) {
-                    replants.add(new Replant(block, type));
+                if (broken) {
+                    brokenBlocks.add(block);
+                    if (group.replant()) replants.add(new Replant(block, type));
                 }
             }
         } finally {
@@ -247,19 +270,80 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
         }
 
         boolean consumeSeed = group.consumeSeed();
-        if (!replants.isEmpty()) {
-            // Trồng lại ở tick sau, khi block gốc cũng đã bị phá xong.
+        GatherMode gather = gatherMode;
+        boolean doGather = gather != GatherMode.OFF && brokenBlocks.size() > 1;
+        if (!replants.isEmpty() || doGather) {
+            Location gatherPoint = origin.getLocation().add(0.5, 0.3, 0.5);
+            // Chạy ở tick sau, khi block gốc cũng đã bị phá xong và đồ đã rơi ra.
             getServer().getScheduler().runTask(this, () -> {
+                // 1) Trồng lại trước (lấy hạt từ đồ rơi ngay tại chỗ từng ô)
                 for (Replant r : replants) {
                     Block b = r.block();
                     if (!b.getType().isAir()) continue;
-                    Material soil = r.type() == Material.NETHER_WART ? Material.SOUL_SAND : Material.FARMLAND;
-                    if (b.getRelative(BlockFace.DOWN).getType() != soil) continue;
+                    if (!canGrowOn(r.type(), b.getRelative(BlockFace.DOWN).getType())) continue;
                     if (consumeSeed && !takeSeed(player, b, r.type())) continue;
                     b.setType(r.type()); // tuổi mặc định = 0 (mới trồng)
                 }
+                // 2) Rồi mới gom đồ còn lại về một chỗ
+                if (doGather) gatherDrops(player, brokenBlocks, gatherPoint, gather);
             });
         }
+    }
+
+    private static boolean isBase(Block block) {
+        return block.getRelative(BlockFace.DOWN).getType() != block.getType();
+    }
+
+    private static boolean canGrowOn(Material crop, Material below) {
+        return switch (crop) {
+            case NETHER_WART -> below == Material.SOUL_SAND;
+            case SWEET_BERRY_BUSH -> Tag.DIRT.isTagged(below);
+            default -> below == Material.FARMLAND;
+        };
+    }
+
+    /** Gom đồ rơi (chỉ đồ mới rơi, không phải đồ người chơi ném) về một chỗ. */
+    private void gatherDrops(Player player, List<Block> blocks, Location origin, GatherMode requested) {
+        GatherMode mode = (requested != GatherMode.ORIGIN && !player.isOnline())
+                ? GatherMode.ORIGIN : requested;
+
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
+        double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
+        for (Block b : blocks) {
+            minX = Math.min(minX, b.getX());
+            minY = Math.min(minY, b.getY());
+            minZ = Math.min(minZ, b.getZ());
+            maxX = Math.max(maxX, b.getX());
+            maxY = Math.max(maxY, b.getY());
+            maxZ = Math.max(maxZ, b.getZ());
+        }
+        BoundingBox box = new BoundingBox(minX - 1.5, minY - 1.5, minZ - 1.5,
+                maxX + 2.5, maxY + 2.5, maxZ + 2.5);
+
+        for (Entity entity : origin.getWorld().getNearbyEntities(box, e -> e instanceof Item)) {
+            Item item = (Item) entity;
+            if (item.getTicksLived() > 10 || item.getThrower() != null) continue;
+
+            switch (mode) {
+                case ORIGIN -> moveItem(item, origin);
+                case PLAYER -> moveItem(item, player.getLocation());
+                case INVENTORY -> {
+                    var leftover = player.getInventory().addItem(item.getItemStack());
+                    if (leftover.isEmpty()) {
+                        item.remove();
+                    } else {
+                        item.setItemStack(leftover.values().iterator().next());
+                        moveItem(item, player.getLocation());
+                    }
+                }
+                default -> { }
+            }
+        }
+    }
+
+    private void moveItem(Item item, Location to) {
+        item.teleport(to);
+        item.setVelocity(new Vector(0, 0, 0));
     }
 
     // ===== Gieo cả ruộng =====
@@ -364,6 +448,7 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
             case POTATOES -> Material.POTATO;
             case BEETROOTS -> Material.BEETROOT_SEEDS;
             case NETHER_WART -> Material.NETHER_WART;
+            case SWEET_BERRY_BUSH -> Material.SWEET_BERRIES;
             default -> null; // loại lạ: trồng lại miễn phí
         };
     }
@@ -426,7 +511,8 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
     }
 
     /** Flood-fill 26 hướng (tính cả chéo để chặt cây hết cành). */
-    private List<Block> findVein(Block origin, Set<Material> match, int limit, boolean matureOnly) {
+    private List<Block> findVein(Block origin, Set<Material> match, int limit,
+                                 boolean matureOnly, boolean keepBase) {
         List<Block> result = new ArrayList<>();
         Set<Block> visited = new HashSet<>();
         Queue<Block> queue = new ArrayDeque<>();
@@ -450,7 +536,8 @@ public final class VeinMinerXPlugin extends JavaPlugin implements Listener {
                         if (!match.contains(next.getType())) continue;
                         if (matureOnly && !isMature(next)) continue;
 
-                        queue.add(next);
+                        queue.add(next); // vẫn đi xuyên qua để nối các cột cây sát nhau
+                        if (keepBase && isBase(next)) continue; // chừa gốc cho cây mọc lại
                         result.add(next);
                         if (result.size() >= limit) return result;
                     }
